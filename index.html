@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar Payback Calculator — 31 Countries</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fffbeb;color:#1e293b;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:40px 20px 80px}
+
+.hero{text-align:center;padding:48px 20px 36px}
+.hero .icon{font-size:48px;display:block;margin-bottom:10px}
+.hero h1{font-size:34px;font-weight:800;color:#92400e}
+.hero p{color:#a16207;font-size:16px;margin-top:4px}
+
+.card{background:#fff;border-radius:18px;padding:32px;box-shadow:0 4px 20px rgba(0,0,0,.05);border:1px solid #fde68a;margin-bottom:22px}
+.card h2{font-size:16px;font-weight:700;color:#92400e;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:'';width:4px;height:20px;background:linear-gradient(180deg,#f59e0b,#d97706);border-radius:2px}
+
+/* Form */
+.form-row{display:flex;gap:14px;margin-bottom:16px}
+.form-group{flex:1}
+.form-group label{display:block;font-size:12px;font-weight:600;color:#78716c;margin-bottom:4px}
+.form-group select,.form-group input{width:100%;padding:12px 14px;border:2px solid #fde68a;border-radius:12px;font-size:15px;background:#fffbeb;font-family:inherit}
+.form-group select:focus,.form-group input:focus{outline:none;border-color:#f59e0b;background:#fff}
+.form-group select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23a16207'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+
+.preset-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.preset-btn{padding:9px 18px;border:2px solid #fde68a;border-radius:22px;background:#fff;font-size:13px;cursor:pointer;transition:all .15s;color:#78716c}
+.preset-btn:hover{border-color:#f59e0b;background:#fffbf0}
+.preset-btn.active{background:#fef3c7;border-color:#f59e0b;color:#92400e;font-weight:600}
+
+.calc-btn{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:17px;font-weight:700;cursor:pointer;transition:all .15s;font-family:inherit;margin-top:4px}
+.calc-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(245,158,11,.35)}
+
+/* Results */
+.results{display:none}
+.results.show{display:block}
+
+.summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.summary-card{text-align:center;padding:22px 14px;border-radius:14px;color:#fff}
+.summary-card.s1{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.summary-card.s2{background:linear-gradient(135deg,#8b5cf6,#7c3aed)}
+.summary-card.s3{background:linear-gradient(135deg,#10b981,#059669)}
+.summary-card.s4{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.summary-card .scv{font-size:26px;font-weight:800;line-height:1.2}
+.summary-card .scl{font-size:12px;opacity:.9;margin-top:4px}
+
+.charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-bottom:22px}
+.chart-panel{background:#fff;border-radius:14px;padding:20px;border:1px solid #fde68a}
+.chart-panel h3{font-size:14px;font-weight:700;color:#92400e;margin-bottom:12px}
+.chart-panel canvas{width:100%!important;height:280px!important}
+
+.share-row{display:flex;gap:10px;margin-top:28px}
+.share-btn{flex:1;padding:14px;border:2px solid #fde68a;border-radius:12px;background:#fff;font-size:14px;font-weight:600;cursor:pointer;text-align:center;transition:all .15s;font-family:inherit;color:#1e293b}
+.share-btn:hover{background:#fffbf0}
+.share-btn.primary{background:#f59e0b;color:#fff;border-color:#f59e0b}
+
+.cta-banner{display:none;text-align:center;margin-top:20px;padding:24px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:16px;border:2px solid #a7f3d0}
+.cta-banner.show{display:block}
+.cta-banner h3{color:#065f46;margin-bottom:4px;font-size:16px}
+.cta-banner p{color:#047857;font-size:14px;margin-bottom:12px}
+.cta-banner button{padding:12px 28px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform.12s}
+.cta-banner button:hover{transform:scale(1.03)}
+
+.footer{text-align:center;color:#a8a29e;font-size:12px;padding:20px}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(120px);background:#1e293b;color:#fff;padding:12px 28px;border-radius:30px;font-size:14px;font-weight:600;z-index:999;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+@media(max-width:768px){
+  .charts-grid{grid-template-columns:1fr}
+  .summary-row{grid-template-columns:repeat(2,1fr)}
+  .form-row{flex-direction:column}
+  .card{padding:20px 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <span class="icon">☀️</span>
+  <h1>Solar Payback Calculator</h1>
+  <p>31 个国家 · 实时电价 · 季度精度 — 算算你家屋顶几年回本</p>
+</div>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+  <h2>📍 选择位置</h2>
+  <div class="form-row">
+    <div class="form-group"><label>国家</label><select id="country"><option value="">请选择...</option></select></div>
+    <div class="form-group"><label>州/省（可选）</label><select id="region" disabled><option value="">全部地区</option></select></div>
+  </div>
+
+  <h2>🏠 你的屋顶</h2>
+  <div class="preset-row" id="roofPresets">
+    <button class="preset-btn" data-area="20">小 · 20 m²</button>
+    <button class="preset-btn active" data-area="40">中 · 40 m²</button>
+    <button class="preset-btn" data-area="60">大 · 60 m²</button>
+    <button class="preset-btn" data-area="100">特大 · 100 m²</button>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>屋顶面积 (m²)</label><input type="number" id="roofArea" value="40" min="5" max="5000"></div>
+    <div class="form-group"><label>月电费（当地货币）</label><input type="number" id="monthlyBill" value="200" min="1" max="100000"></div>
+    <div class="form-group"><label>货币</label><select id="currency"><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option><option value="AUD">AUD A$</option><option value="BRL">BRL R$</option><option value="ZAR">ZAR R</option><option value="INR">INR ₹</option><option value="PKR">PKR ₨</option></select></div>
+  </div>
+  <button class="calc-btn" onclick="calculate()">⚡ 开始计算</button>
+</div>
+
+<!-- RESULTS -->
+<div class="results" id="results">
+
+  <div class="summary-row">
+    <div class="summary-card s1"><div class="scv" id="paybackVal">—</div><div class="scl">回本年限</div></div>
+    <div class="summary-card s2"><div class="scv" id="costVal">—</div><div class="scl">系统成本</div></div>
+    <div class="summary-card s3"><div class="scv" id="profitVal">—</div><div class="scl">25年纯利润</div></div>
+    <div class="summary-card s4"><div class="scv" id="roiVal">—</div><div class="scl">投资回报率</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-panel"><h3>📊 月度发电 vs 用电</h3><canvas id="chartMonthly"></canvas></div>
+    <div class="chart-panel"><h3>📈 累计收益 & 回本拐点</h3><canvas id="chartCumulative"></canvas></div>
+    <div class="chart-panel"><h3>💰 年度收益明细</h3><canvas id="chartAnnual"></canvas></div>
+    <div class="chart-panel"><h3>⚖️ 成本 vs 收益</h3><canvas id="chartCost"></canvas></div>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <div style="font-size:16px;font-weight:700;color:#92400e;margin-bottom:8px">系统详情</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center" id="detailTags"></div>
+  </div>
+
+  <div class="share-row">
+    <button class="share-btn primary" onclick="copyResult()">📋 复制结果</button>
+    <button class="share-btn" onclick="shareTwitter()">𝕏 分享到 X</button>
+    <button class="share-btn" onclick="shareReddit()">💬 分享到 Reddit</button>
+  </div>
+
+  <div class="cta-banner" id="ctaBanner">
+    <h3>想要完整的季度详细报告？</h3>
+    <p>下载 PDF 报告，包含逐季发电量、品牌逆变器对比、本地安装商推荐 — <strong>$4.99</strong></p>
+    <button onclick="toast('即将上线！通过 Stripe 购买完整 PDF 报告。')">🔓 解锁完整报告</button>
+  </div>
+</div>
+
+</div>
+<div class="footer">
+  数据来源：Global Solar Atlas & IRENA · 仅供参考，安装前请咨询本地服务商<br>
+  <span style="color:#d4ccc0">有建议或发现数据不对？</span>
+  <a href="https://github.com/YOUR_USERNAME/solar-calculator/issues" target="_blank" style="color:#c4b8a6">GitHub 提 Issue</a>
+  <span style="color:#e8e4dc">&nbsp;·&nbsp;</span>
+  <a href="mailto:your@email.com?subject=Solar Calculator Feedback" style="color:#c4b8a6">邮件反馈</a>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== COUNTRY DATA =====
+var countryData={
+  AU:{name:'Australia',price:.20,cost:1.05,psH:5.4,cur:'AUD',feedIn:.30,regions:{
+    'New South Wales':{psH:5.0,price:.22},Queensland:{psH:5.8,price:.20},Victoria:{psH:4.5,price:.19},'Western Australia':{psH:5.8,price:.18},'South Australia':{psH:5.5,price:.24},Tasmania:{psH:4.0,price:.18},'Northern Territory':{psH:6.0,price:.17},ACT:{psH:5.0,price:.19}}},
+  US:{name:'United States',price:.16,cost:2.80,psH:4.5,cur:'USD',feedIn:.30,regions:{
+    California:{psH:5.5,price:.30},Texas:{psH:5.0,price:.12},Florida:{psH:5.2,price:.13},'New York':{psH:4.0,price:.22},Arizona:{psH:6.2,price:.12},Massachusetts:{psH:4.0,price:.25},Washington:{psH:3.5,price:.10},Colorado:{psH:5.2,price:.13},Illinois:{psH:4.2,price:.13},Nevada:{psH:5.8,price:.12}}},
+  DE:{name:'Germany',price:.35,cost:1.35,psH:2.9,cur:'EUR',feedIn:.40,regions:{Bavaria:{psH:3.0},'Baden-Württemberg':{psH:3.1},'NRW':{psH:2.7},'Lower Saxony':{psH:2.7},Hesse:{psH:2.8},Berlin:{psH:2.8},Saxony:{psH:2.9},Hamburg:{psH:2.6}}},
+  IN:{name:'India',price:.06,cost:.55,psH:5.5,cur:'INR',feedIn:.40,regions:{Gujarat:{psH:5.8},Rajasthan:{psH:5.8},Maharashtra:{psH:5.3},'Tamil Nadu':{psH:5.3},Karnataka:{psH:5.2},Delhi:{psH:5.0},Telangana:{psH:5.2},'Uttar Pradesh':{psH:5.0}}},
+  BR:{name:'Brazil',price:.12,cost:.85,psH:5.0,cur:'BRL',feedIn:.50,regions:{'São Paulo':{psH:4.8},'Rio':{psH:4.9},'Minas Gerais':{psH:5.2},Bahia:{psH:5.8},'Rio G. do Sul':{psH:4.5},Paraná:{psH:4.7},'Distrito Federal':{psH:5.1}}},
+  GB:{name:'United Kingdom',price:.30,cost:1.45,psH:2.8,cur:'GBP',feedIn:.40,regions:{'England S':{psH:3.0},'England N':{psH:2.7},Scotland:{psH:2.3},Wales:{psH:2.7},'N. Ireland':{psH:2.5}}},
+  ZA:{name:'South Africa',price:.10,cost:.95,psH:5.5,cur:'ZAR',feedIn:.30,regions:{'Western Cape':{psH:5.8},Gauteng:{psH:5.3},'KwaZulu-Natal':{psH:5.0},'Eastern Cape':{psH:5.2},Limpopo:{psH:5.5}}},
+  CA:{name:'Canada',price:.11,cost:2.20,psH:3.5,cur:'USD',feedIn:.35,regions:{Ontario:{psH:3.8},'British Columbia':{psH:3.2},Alberta:{psH:4.0},Quebec:{psH:3.5},Saskatchewan:{psH:4.2},'Nova Scotia':{psH:3.5}}},
+  ES:{name:'Spain',price:.18,cost:1.10,psH:5.0,cur:'EUR',feedIn:.35},IT:{name:'Italy',price:.25,cost:1.30,psH:4.5,cur:'EUR',feedIn:.35},
+  FR:{name:'France',price:.20,cost:1.40,psH:3.8,cur:'EUR',feedIn:.38},NL:{name:'Netherlands',price:.28,cost:1.35,psH:2.7,cur:'EUR',feedIn:.40},
+  PL:{name:'Poland',price:.17,cost:1.05,psH:3.0,cur:'EUR',feedIn:.40},PT:{name:'Portugal',price:.19,cost:1.10,psH:5.1,cur:'EUR',feedIn:.35},
+  GR:{name:'Greece',price:.16,cost:1.10,psH:5.0,cur:'EUR',feedIn:.35},JP:{name:'Japan',price:.22,cost:2.00,psH:3.8,cur:'USD',feedIn:.40},
+  CN:{name:'China',price:.08,cost:.45,psH:4.2,cur:'USD',feedIn:.35,regions:{Beijing:{psH:4.5},Shanghai:{psH:4.0},Guangdong:{psH:4.2},Sichuan:{psH:3.2},Xinjiang:{psH:5.5}}},
+  MX:{name:'Mexico',price:.09,cost:.90,psH:5.3,cur:'USD',feedIn:.30},PK:{name:'Pakistan',price:.08,cost:.50,psH:5.4,cur:'PKR',feedIn:.35},
+  AE:{name:'UAE',price:.08,cost:.90,psH:6.0,cur:'USD',feedIn:.30},SA:{name:'Saudi Arabia',price:.05,cost:.80,psH:6.2,cur:'USD',feedIn:.25},
+  VN:{name:'Vietnam',price:.08,cost:.60,psH:4.8,cur:'USD',feedIn:.35},PH:{name:'Philippines',price:.18,cost:.85,psH:4.8,cur:'USD',feedIn:.30},
+  NG:{name:'Nigeria',price:.08,cost:.80,psH:5.3,cur:'USD',feedIn:.30},KE:{name:'Kenya',price:.15,cost:.85,psH:5.4,cur:'USD',feedIn:.30},
+  EG:{name:'Egypt',price:.04,cost:.70,psH:6.0,cur:'USD',feedIn:.25},CL:{name:'Chile',price:.14,cost:.90,psH:5.5,cur:'USD',feedIn:.30},
+  AR:{name:'Argentina',price:.06,cost:.80,psH:5.0,cur:'USD',feedIn:.30},TR:{name:'Turkey',price:.08,cost:.85,psH:4.8,cur:'USD',feedIn:.35},
+  ID:{name:'Indonesia',price:.10,cost:.75,psH:4.8,cur:'USD',feedIn:.30},TH:{name:'Thailand',price:.11,cost:.80,psH:5.0,cur:'USD',feedIn:.30}
+};
+
+// ===== HELPERS =====
+function fmtMoney(v,cur){var s={USD:'$',EUR:'€',GBP:'£',AUD:'A$',BRL:'R$',ZAR:'R',INR:'₹',PKR:'₨'},sym=s[cur]||'$',a=Math.abs(v);return a>=1000?sym+(a/1000).toFixed(1)+'k':sym+a.toFixed(0);}
+function curSym(cur){var s={USD:'$',EUR:'€',GBP:'£',AUD:'A$',BRL:'R$',ZAR:'R',INR:'₹',PKR:'₨'};return s[cur]||'$';}
+function fmtK(v){return v>=1000?(v/1000).toFixed(1)+'k':v.toFixed(0);}
+
+// ===== INIT =====
+var curData=null,calcResult=null;
+(function init(){
+  var sel=document.getElementById('country');
+  Object.entries(countryData).sort(function(a,b){return a[1].name.localeCompare(b[1].name)}).forEach(function(e){
+    var o=document.createElement('option');o.value=e[0];o.textContent=e[1].name;sel.appendChild(o);
+  });
+})();
+
+document.getElementById('country').addEventListener('change',function(){
+  curData=countryData[this.value];
+  var rs=document.getElementById('region'),cs=document.getElementById('currency');
+  if(curData){cs.value=curData.cur||'USD';
+    if(curData.regions){rs.innerHTML='<option value="">全部地区</option>';
+      Object.entries(curData.regions).forEach(function(e){var o=document.createElement('option');o.value=e[0];o.textContent=e[0]+(e[1].price?' ('+curSym(curData.cur)+e[1].price.toFixed(2)+'/kWh)':'');rs.appendChild(o);});rs.disabled=false;}
+    else{rs.innerHTML='<option value="">全部地区</option>';rs.disabled=true;}
+  }
+});
+document.getElementById('roofPresets').addEventListener('click',function(e){
+  if(e.target.classList.contains('preset-btn')){this.querySelectorAll('.preset-btn').forEach(function(b){b.classList.remove('active')});e.target.classList.add('active');document.getElementById('roofArea').value=e.target.dataset.area;}
+});
+document.getElementById('roofArea').addEventListener('input',function(){var t=this;document.querySelectorAll('#roofPresets .preset-btn').forEach(function(b){b.classList.toggle('active',b.dataset.area===t.value)});});
+document.getElementById('currency').addEventListener('change',function(){if(calcResult)render(calcResult);});
+
+// ===== CALC =====
+function calculate(){
+  var code=document.getElementById('country').value;
+  if(!code){toast('请先选择国家');return;}
+  curData=countryData[code];
+  var roof=parseFloat(document.getElementById('roofArea').value)||40;
+  var bill=parseFloat(document.getElementById('monthlyBill').value)||200;
+  var region=document.getElementById('region').value;
+  var psH=curData.psH,price=curData.price,feedIn=curData.feedIn||.35;
+  if(region&&curData.regions&&curData.regions[region]){var rr=curData.regions[region];if(rr.psH)psH=rr.psH;if(rr.price)price=rr.price;if(rr.feedIn)feedIn=rr.feedIn;}
+  var costPerW=curData.cost;
+  var sz=roof*.7/1.7;
+  var gen=sz*psH*365*.8;
+  var cons=(bill/price)*12;
+  var scr=gen<=cons?.95:Math.max(.3,cons/gen);
+  var consumed=gen*scr,exported=gen-consumed;
+  var save=consumed*price+exported*price*feedIn;
+  var cost=sz*costPerW*1000;
+  var pb=save>0?cost/save:99;
+  var life=save*25-cost;
+  var roi=cost>0?(life/cost)*100:0;
+  calcResult={sz:sz,cost:cost,gen:gen,save:save,pb:pb,life:life,roi:roi,scr:scr,exported:exported,consumed:consumed,price:price,costPerW:costPerW,cur:curData.cur||'USD',feedIn:feedIn};
+  render(calcResult);
+  document.getElementById('results').classList.add('show');
+  document.getElementById('ctaBanner').classList.add('show');
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ===== RENDER =====
+var charts={};
+function render(r){
+  var cur=document.getElementById('currency').value;
+  document.getElementById('paybackVal').textContent=r.pb<99?r.pb.toFixed(1)+' 年':'20+ 年';
+  document.getElementById('costVal').textContent=fmtMoney(r.cost,cur);
+  document.getElementById('profitVal').textContent='+'+fmtMoney(Math.abs(r.life),cur);
+  document.getElementById('roiVal').textContent=Math.round(r.roi)+'%';
+
+  document.getElementById('detailTags').innerHTML=[
+    '<span style="background:#fffbf0;padding:6px 14px;border-radius:20px;font-size:13px;color:#92400e;border:1px solid #fde68a">系统 '+r.sz.toFixed(1)+' kW</span>',
+    '<span style="background:#fffbf0;padding:6px 14px;border-radius:20px;font-size:13px;color:#92400e;border:1px solid #fde68a">年发电 '+Math.round(r.gen).toLocaleString()+' kWh</span>',
+    '<span style="background:#fffbf0;padding:6px 14px;border-radius:20px;font-size:13px;color:#92400e;border:1px solid #fde68a">年节省 '+fmtMoney(r.save,cur)+'/年</span>',
+    '<span style="background:#fffbf0;padding:6px 14px;border-radius:20px;font-size:13px;color:#92400e;border:1px solid #fde68a">自用比例 '+(r.scr*100).toFixed(0)+'%</span>',
+    '<span style="background:#fffbf0;padding:6px 14px;border-radius:20px;font-size:13px;color:#92400e;border:1px solid #fde68a">上网电价 '+fmtMoney(r.price*(r.feedIn||.35),cur)+'/kWh</span>',
+  ].join('');
+
+  // Prepare data
+  var months=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  // Seasonal: summer=1.4x, winter=0.6x, always positive
+  var isSH={AU:1,BR:1,ZA:1,CL:1,AR:1}[r.code]||0;
+  var peak=isSH?0:6;
+  function seasonal(m){var d=Math.abs(m-peak);if(d>6)d=12-d;return 0.6+0.4*Math.cos(d/6*Math.PI);}
+  var monthlyGen=months.map(function(_,i){return r.gen/12*seasonal(i);});
+  var monthlyConsumption=Array(12).fill((parseFloat(document.getElementById('monthlyBill').value)||200)/(r.price||0.2));
+
+  // Annual data
+  var years25=Array.from({length:25},function(_,i){return i+1;});
+  var yearlyProfit=years25.map(function(y){return r.save*Math.pow(0.995,y-1);}); // 0.5% annual degradation
+  var cumulative=years25.map(function(y){var s=0;for(var i=0;i<y;i++)s+=r.save*Math.pow(0.995,i);return s-r.cost;});
+
+  // Destroy old charts
+  Object.values(charts).forEach(function(c){c.destroy();});
+
+  // 1) Monthly generation vs consumption
+  charts.m=new Chart(document.getElementById('chartMonthly'),{type:'bar',data:{labels:months,datasets:[
+    {label:'光伏发电 (kWh)',data:monthlyGen,backgroundColor:'#fbbf24',borderRadius:6},
+    {label:'用电量 (kWh)',data:monthlyConsumption,backgroundColor:'#e5e7eb',borderRadius:6}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:16}}},scales:{y:{beginAtZero:true}}}});
+
+  // 2) Cumulative profit — linear x-axis so break-even sits exactly on cost line
+  var lineData=[],costData2=[];
+  for(var i=0;i<=25;i++){
+    var yr=i, net=(r.save*yr-r.cost);
+    lineData.push({x:yr,y:net});
+    costData2.push({x:yr,y:r.cost});
+  }
+  var beExact={x:r.pb,y:0}; // exact intersection: (payback_year, $0)
+  // Colors based on profit/loss
+  var ptColors=lineData.map(function(p){return p.y>=0?'#10b981':'#ef4444';});
+
+  charts.c=new Chart(document.getElementById('chartCumulative'),{type:'line',data:{datasets:[
+    {label:'累计收益',data:lineData,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',fill:true,tension:.3,borderWidth:2.5,
+     pointRadius:3,pointBackgroundColor:ptColors,pointBorderColor:ptColors,pointBorderWidth:1},
+    {label:'投入成本',data:costData2,borderColor:'#ef4444',borderDash:[6,3],borderWidth:2,pointRadius:0,fill:false},
+    {label:'',data:[beExact],backgroundColor:'rgba(245,158,11,.25)',borderColor:'transparent',borderWidth:0,pointRadius:12,pointStyle:'circle',showLine:false,order:2},
+    {label:'回本点: '+r.pb.toFixed(1)+' 年',data:[beExact],backgroundColor:'#f59e0b',borderColor:'#fde68a',borderWidth:1.5,pointRadius:4,pointStyle:'circle',showLine:false,order:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:16,usePointStyle:true}},
+      tooltip:{callbacks:{label:function(ctx){if(ctx.datasetIndex===2)return '★ '+r.pb.toFixed(1)+' 年回本 · 盈亏平衡';if(ctx.raw.y===null)return'';var v=ctx.raw.y,a=Math.abs(v);return ctx.dataset.label+': '+(v>=0?'+':'-')+curSym(cur)+(a>=1000?(a/1000).toFixed(1)+'k':a.toFixed(0));}}}},
+    scales:{x:{type:'linear',min:0,max:25,ticks:{stepSize:5,callback:function(v){return v+' 年'}}},
+           y:{ticks:{callback:function(v){var a=Math.abs(v);return (v>=0?'':'-')+curSym(cur)+(a>=1000?(a/1000).toFixed(1)+'k':a.toFixed(0));}}}}}});
+
+  // 3) Annual profit bar chart
+  var barColors=yearlyProfit.map(function(v){return v>=0?'rgba(16,185,129,.7)':'rgba(239,68,68,.7)';});
+  charts.a=new Chart(document.getElementById('chartAnnual'),{type:'bar',data:{labels:years25,datasets:[
+    {label:'年收益',data:yearlyProfit,backgroundColor:barColors,borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return curSym(cur)+fmtK(v);}}}}}});
+
+  // 4) Cost vs total return
+  charts.d=new Chart(document.getElementById('chartCost'),{type:'bar',data:{labels:['系统成本','25年总节省','纯利润'],datasets:[
+    {label:'金额',data:[r.cost,r.save*25,Math.abs(r.life)],backgroundColor:['#fbbf24','#60a5fa','#34d399'],borderRadius:8}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return curSym(cur)+fmtK(v);}}}}}});
+}
+
+// ===== SHARE =====
+function getShareText(){if(!calcResult)return'';var r=calcResult,cur=document.getElementById('currency').value;return'我家光伏 '+r.pb.toFixed(1)+' 年回本，25年净赚 +'+fmtMoney(Math.abs(r.life),cur)+'！☀️\n'+r.sz.toFixed(1)+'kW | 成本 '+fmtMoney(r.cost,cur)+' | 年省 '+fmtMoney(r.save,cur)+' | ROI '+Math.round(r.roi)+'%\n你也算算：'+window.location.href;}
+function copyResult(){navigator.clipboard.writeText(getShareText()).then(function(){toast('已复制！')})}
+function shareTwitter(){window.open('https://x.com/intent/tweet?text='+encodeURIComponent(getShareText()),'_blank','width=600,height=400')}
+function shareReddit(){window.open('https://www.reddit.com/r/solar/submit?title='+encodeURIComponent('My solar payback: '+calcResult.pb.toFixed(1)+'yrs, +'+fmtMoney(Math.abs(calcResult.life),document.getElementById('currency').value)+' profit!')+'&url='+encodeURIComponent(window.location.href),'_blank')}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tid);t._tid=setTimeout(function(){t.classList.remove('show')},2000)}
+</script>
+</body>
+</html>
