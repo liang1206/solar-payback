@@ -440,8 +440,6 @@ function submitFeedback(){
   document.getElementById('feedbackInput').value='';
   document.querySelectorAll('#feedbackTags .feedback-tag.selected').forEach(function(b){b.classList.remove('selected')});
   document.getElementById('feedbackThanks').style.display='block';
-  // Also try to send to server
-  try{ fetch('https://umxai.cn/api/solar/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fb)}).catch(function(){}) }catch(e){}
   setTimeout(function(){document.getElementById('feedbackThanks').style.display='none'},3000);
 }
 </script>
